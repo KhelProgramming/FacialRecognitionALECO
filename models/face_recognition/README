@@ -1,0 +1,20 @@
+How to generate database:
+
+    For CPU Mode:
+        - python register_faces.py --mode cpu
+    
+    For GPU Mode:
+        - python register_faces.py --mode gpu
+
+
+sudo dnf install python3.11
+python3.11 -m venv venv
+source venv/bin/activate
+pip install --upgrade pip
+pip install tensorflow
+pip install deepface
+pip install opencv-python
+pip install ultralytics
+
+for data collection
+    - python models/face_recognition/face_detection_for_collection.py
