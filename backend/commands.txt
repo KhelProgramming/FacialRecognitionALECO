@@ -1,0 +1,5 @@
+npm init -y
+npm install express @prisma/client multer cors dotenv
+npm install prisma --save-dev
+npx prisma init
+npx prisma migrate dev --name init

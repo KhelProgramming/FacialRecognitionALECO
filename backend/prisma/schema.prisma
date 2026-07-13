@@ -1,0 +1,41 @@
+// schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Employee {
+  id         String          @id @default(uuid())
+  firstName  String
+  middleName String?
+  lastName   String
+  department String
+  division   String
+  position   String
+  isActive   Boolean         @default(true)
+  created_at DateTime        @default(now())
+  logs       AttendanceLog[] 
+}
+
+model AttendanceLog {
+  id          String   @id @default(uuid())
+  employee_id String
+  timestamp   DateTime @default(now())
+  
+  // ---> NEW: The Direction Column <---
+  direction   String   @default("UNKNOWN") // Expected: "IN" or "OUT"
+
+  employee Employee @relation(fields: [employee_id], references: [id])
+}
+
+model Admin {
+  id         String   @id @default(uuid())
+  username   String   @unique
+  password   String   
+  created_at DateTime @default(now())
+}

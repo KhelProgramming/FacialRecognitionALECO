@@ -1,0 +1,10 @@
+# models/lanyard_detection/data.yaml
+
+train: dataset/train/images
+val: dataset/valid/images
+tests: dataset/test/images
+
+nc: 1 # number of classes to detect
+
+names: # class name mappings
+  0: lanyard
