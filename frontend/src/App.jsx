@@ -9,6 +9,7 @@ import RegistrationView from './features/registration/RegistrationView';
 import AttendanceLedgerView from './features/ledger/AttendanceLedgerView';
 // --- NEW: Import the Employee Ledger View ---
 import EmployeeLedgerView from './features/management/EmployeeLedgerView'; 
+import PersonnelStatusView from './features/status/PersonnelStatusView';
 
 function App() {
   return (
@@ -65,8 +66,20 @@ function App() {
           } 
         />
 
+        <Route 
+          path="/dashboard/status" 
+          element={
+            <ProtectedRoute>
+              <DashboardLayout>
+                <PersonnelStatusView />
+              </DashboardLayout>
+            </ProtectedRoute>
+          } 
+        />
+
         {/* Catch-all: Send unknown URLs back to login */}
         <Route path="*" element={<Navigate to="/" replace />} />
+
       </Routes>
     </BrowserRouter>
   );
