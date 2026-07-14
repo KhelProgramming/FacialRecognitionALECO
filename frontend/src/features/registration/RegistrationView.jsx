@@ -6,6 +6,9 @@ import { REGISTRATION_DATA } from './config';
 export default function RegistrationView() {
   const [imageFiles, setImageFiles] = useState(null);
   
+  // THE FIX: Create a tracker that updates after every successful registration
+  const [dropzoneKey, setDropzoneKey] = useState(0);
+  
   const { registerEmployee, isLoading, error, success } = UseRegister();
 
   const handleRegister = async (e) => {
@@ -13,7 +16,6 @@ export default function RegistrationView() {
     
     const formData = new FormData(e.target);
     
-    // THE FIX: Map the companyId from the form fields
     const employeeDetails = {
       companyId: formData.get('companyId'),
       firstName: formData.get('firstName'),
@@ -27,8 +29,10 @@ export default function RegistrationView() {
     const isSuccess = await registerEmployee(employeeDetails, imageFiles);
 
     if (isSuccess) {
-      e.target.reset();
+      e.target.reset(); 
       setImageFiles(null);
+      // THE FIX: Incrementing this number forces the Dropzone to completely reset!
+      setDropzoneKey(prev => prev + 1); 
     }
   };
 
@@ -54,7 +58,6 @@ export default function RegistrationView() {
             subtitle="Add new personnel and face data to the Secure Gate system." 
           />
           
-          {/* THE FIX: Added the Employee ID input */}
           <RegistrationForm.Input name="companyId" label="Employee ID" placeholder="e.g. ALECO-2026-001" />
 
           <RegistrationForm.InputGroup>
@@ -85,7 +88,9 @@ export default function RegistrationView() {
         </RegistrationForm.LeftColumn>
 
         <RegistrationForm.RightColumn>
+          {/* THE FIX: Attach the changing key to the component */}
           <RegistrationForm.Dropzone 
+            key={dropzoneKey} 
             onFilesDropped={(files) => setImageFiles(files)} 
           />
           
