@@ -182,4 +182,83 @@ const getLedgerLogs = async (req, res) => {
     }
 };
 
-module.exports = { logAttendance, getTodayLogs, getLedgerLogs };
+const getAttendanceStats = async (req, res) => {
+    try {
+        const startOfDay = new Date();
+        startOfDay.setHours(0, 0, 0, 0);
+
+        const logs = await prisma.attendanceLog.findMany({
+            where: { timestamp: { gte: startOfDay } }
+        });
+
+        // Total raw movements
+        const totalTransits = logs.length;
+        
+        // Calculate IN minus OUT
+        const employeesInside = logs.filter(l => l.direction === 'IN').length - 
+                                 logs.filter(l => l.direction === 'OUT').length;
+
+        return res.status(200).json({
+            totalTransits,
+            // Math.max prevents the number from going negative if someone sneaks out a back door
+            employeesInside: Math.max(0, employeesInside) 
+        });
+    } catch (error) {
+        console.error("[ERROR] Failed to fetch stats:", error);
+        return res.status(500).json({ error: "Internal server error" });
+    }
+};
+
+const getPersonnelStatus = async (req, res) => {
+    try {
+        const startOfDay = new Date();
+        startOfDay.setHours(0, 0, 0, 0);
+
+        // 1. Get every registered employee
+        const allEmployees = await prisma.employee.findMany();
+
+        // 2. Get all logs for today, sorted newest first
+        const todayLogs = await prisma.attendanceLog.findMany({
+            where: { timestamp: { gte: startOfDay } },
+            orderBy: { timestamp: 'desc' }
+        });
+
+        // 3. Keep only the absolute latest log for each person
+        const latestLogs = new Map();
+        todayLogs.forEach(log => {
+            if (!latestLogs.has(log.employee_id)) {
+                latestLogs.set(log.employee_id, log);
+            }
+        });
+
+        const inside = [];
+        const outside = [];
+
+        // 4. Sort everyone based on their last known direction
+        allEmployees.forEach(emp => {
+            const latestLog = latestLogs.get(emp.id);
+            const empData = {
+                id: emp.id,
+                name: `${emp.firstName} ${emp.lastName}`,
+                department: emp.department,
+                division: emp.division,
+                lastSeen: latestLog 
+                  ? new Date(latestLog.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+                  : 'Not seen today'
+            };
+
+            if (latestLog && latestLog.direction === 'IN') {
+                inside.push(empData);
+            } else {
+                outside.push(empData);
+            }
+        });
+
+        return res.status(200).json({ inside, outside });
+    } catch (error) {
+        console.error("[ERROR] Failed to fetch personnel status:", error);
+        return res.status(500).json({ error: "Internal server error" });
+    }
+};
+
+module.exports = { logAttendance, getTodayLogs, getLedgerLogs, getAttendanceStats, getPersonnelStatus };
