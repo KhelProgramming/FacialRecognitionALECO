@@ -1,15 +1,23 @@
 import React from 'react';
+import { CSVGenerator } from '../../../utils/CSVGenerator'; 
 
 export function AttendanceLedger({ children }) {
   return (
-    // THE FIX: Added h-full and min-h-0 to force the card to stay within the screen
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col w-full h-full min-h-0">
       {children}
     </div>
   );
 }
 
-AttendanceLedger.Header = function Header({ title, subtitle }) {
+AttendanceLedger.Header = function Header({ title, subtitle, logs = [] }) {
+  const handleExport = () => {
+    const today = new Date().toISOString().split('T')[0];
+    const engine = new CSVGenerator(logs, `ALECO_Ledger_${today}.csv`);
+    engine.download();
+  };
+
+  const hasData = logs.length > 0;
+
   return (
     <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center shrink-0">
       <div>
@@ -17,7 +25,15 @@ AttendanceLedger.Header = function Header({ title, subtitle }) {
         <p className="text-sm text-gray-500 mt-1">{subtitle}</p>
       </div>
       <div>
-        <button className="px-4 py-2 bg-blue-50 text-blue-600 text-sm font-semibold rounded-lg hover:bg-blue-100 transition-colors">
+        <button 
+          onClick={handleExport}
+          disabled={!hasData}
+          className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
+            hasData 
+              ? 'bg-blue-50 text-blue-600 hover:bg-blue-100' 
+              : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+          }`}
+        >
           Export CSV
         </button>
       </div>
@@ -121,12 +137,12 @@ AttendanceLedger.FilterBar = function FilterBar({
 
 AttendanceLedger.Table = function Table({ logs }) {
   return (
-    // THE FIX: Added flex-1 min-h-0 overflow-y-auto to generate the scrollbar inside the table area
     <div className="flex-1 min-h-0 overflow-y-auto bg-white relative">
       <table className="w-full text-left border-collapse">
-        {/* THE FIX: Added sticky top-0 and z-10 so the headers stay put when scrolling */}
         <thead className="sticky top-0 z-10 bg-gray-50 shadow-sm ring-1 ring-gray-100">
           <tr className="text-xs uppercase tracking-wider text-gray-500">
+            {/* THE FIX: Added Employee ID Header */}
+            <th className="px-6 py-4 font-semibold">Employee ID</th>
             <th className="px-6 py-4 font-semibold">Employee Name</th>
             <th className="px-6 py-4 font-semibold">Department</th>
             <th className="px-6 py-4 font-semibold">Date</th>
@@ -137,13 +153,16 @@ AttendanceLedger.Table = function Table({ logs }) {
         <tbody className="divide-y divide-gray-100">
           {logs.length === 0 ? (
             <tr>
-              <td colSpan="5" className="px-6 py-8 text-center text-gray-400 italic">
+              {/* THE FIX: Updated colSpan from 5 to 6 to account for the new ID column */}
+              <td colSpan="6" className="px-6 py-8 text-center text-gray-400 italic">
                 No records found.
               </td>
             </tr>
           ) : (
             logs.map((log) => (
               <tr key={log.id} className="hover:bg-gray-50/50 transition-colors">
+                {/* THE FIX: Added Employee ID Data Cell */}
+                <td className="px-6 py-4 font-mono text-sm font-bold text-slate-700">{log.companyId || 'N/A'}</td>
                 <td className="px-6 py-4 font-medium text-gray-800">{log.name}</td>
                 <td className="px-6 py-4 text-sm text-gray-600">
                   {log.department} <span className="text-gray-400 text-xs uppercase ml-1">({log.division})</span>
@@ -176,6 +195,8 @@ AttendanceLedger.SkeletonTable = function SkeletonTable({ rows = 6 }) {
       <table className="w-full text-left border-collapse">
         <thead className="sticky top-0 z-10 bg-gray-50 shadow-sm ring-1 ring-gray-100">
           <tr className="text-xs uppercase tracking-wider text-gray-500">
+            {/* THE FIX: Added Skeleton Header */}
+            <th className="px-6 py-4 font-semibold">Employee ID</th>
             <th className="px-6 py-4 font-semibold">Employee Name</th>
             <th className="px-6 py-4 font-semibold">Department</th>
             <th className="px-6 py-4 font-semibold">Date</th>
@@ -186,6 +207,10 @@ AttendanceLedger.SkeletonTable = function SkeletonTable({ rows = 6 }) {
         <tbody className="divide-y divide-gray-100">
           {Array.from({ length: rows }).map((_, index) => (
              <tr key={index}>
+               {/* THE FIX: Added Skeleton Data Cell */}
+               <td className="px-6 py-4">
+                 <div className="h-4 bg-gray-200 rounded-md w-24 animate-pulse"></div>
+               </td>
                <td className="px-6 py-4">
                  <div className="h-4 bg-gray-200 rounded-md w-32 animate-pulse"></div>
                </td>

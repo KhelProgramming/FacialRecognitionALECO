@@ -163,11 +163,11 @@ app.post('/api/employees/register', async (req, res) => {
             return res.status(500).json({ error: "File upload failed." });
         }
         
-        const { department, division, firstName, middleName, lastName, position } = req.body;
+        const { companyId, department, division, firstName, middleName, lastName, position } = req.body;
         
         try {
             const newEmployee = await prisma.employee.create({
-                data: { firstName, middleName: middleName || null, lastName, department, division, position }
+                data: { companyId, firstName, middleName: middleName || null, lastName, department, division, position }
             });
             console.log(`\n[SUCCESS] Registered ${firstName} ${lastName} and successfully created image folder!`);
             res.status(200).json({ message: "Employee registered and images saved!", employee: newEmployee });

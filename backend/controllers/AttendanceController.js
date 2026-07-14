@@ -1,13 +1,9 @@
-// backend/controllers/AttendanceController.js
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
-// 🚨 LEGACY ROUTE: Real-time Transit Logic is now handled by WebSockets in server.js!
-// This POST route remains as a fallback for manual HTTP injections if needed.
 const transitLobby = {};
 
 const logAttendance = async (req, res) => {
-    console.log('HELLO PUTANGINAMO!!!!');
     try {
         const { fullName, cameraLocation, direction = "UNKNOWN" } = req.body; 
         
@@ -35,7 +31,6 @@ const logAttendance = async (req, res) => {
         const displayName = `${employee.firstName} ${employee.lastName}`;
         const io = req.app.get('io'); 
 
-        // --- THE DIRECTIONAL FLOW LOGIC (LEGACY HTTP) ---
         if (transitLobby[empId]) {
             const previousLocation = transitLobby[empId].source;
 
@@ -43,7 +38,6 @@ const logAttendance = async (req, res) => {
                 clearTimeout(transitLobby[empId].timeoutId);
                 delete transitLobby[empId]; 
 
-                // THE FIX: Save direction if triggered manually via HTTP
                 const calcDirection = previousLocation === 'OUTER' ? 'IN' : 'OUT';
 
                 const newLog = await prisma.attendanceLog.create({
@@ -57,6 +51,7 @@ const logAttendance = async (req, res) => {
 
                 io.emit('new_detection', {
                     id: newLog.id,
+                    companyId: employee.companyId, // <--- ADDED
                     name: displayName,
                     department: employee.department || 'Employee',
                     division: employee.division || 'N/A',
@@ -115,10 +110,10 @@ const getTodayLogs = async (req, res) => {
 
         const formattedLogs = logs.map(log => ({
             id: log.id,
+            companyId: log.employee.companyId, // <--- ADDED
             name: `${log.employee.firstName} ${log.employee.lastName}`,
             department: log.employee.department || 'Employee',
             division: log.employee.division || 'N/A',
-            // THE FIX: Pull direction from database to hydrate UI
             direction: log.direction || 'UNKNOWN',
             time: new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }));
@@ -130,7 +125,6 @@ const getTodayLogs = async (req, res) => {
     }
 };
 
-// --- DYNAMIC LEDGER FILTER LOGIC ---
 const getLedgerLogs = async (req, res) => {
     try {
         const { startDate, endDate, searchName } = req.query;
@@ -166,10 +160,10 @@ const getLedgerLogs = async (req, res) => {
 
         const formattedLogs = logs.map(log => ({
             id: log.id,
+            companyId: log.employee.companyId, // <--- ADDED
             name: `${log.employee.firstName} ${log.employee.lastName}`,
             department: log.employee.department || 'Employee',
             division: log.employee.division || 'N/A',
-            // THE FIX: Pull direction from database for Master Ledger
             direction: log.direction || 'UNKNOWN',
             date: new Date(log.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
             time: new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -191,16 +185,12 @@ const getAttendanceStats = async (req, res) => {
             where: { timestamp: { gte: startOfDay } }
         });
 
-        // Total raw movements
         const totalTransits = logs.length;
-        
-        // Calculate IN minus OUT
         const employeesInside = logs.filter(l => l.direction === 'IN').length - 
                                  logs.filter(l => l.direction === 'OUT').length;
 
         return res.status(200).json({
             totalTransits,
-            // Math.max prevents the number from going negative if someone sneaks out a back door
             employeesInside: Math.max(0, employeesInside) 
         });
     } catch (error) {
@@ -214,16 +204,13 @@ const getPersonnelStatus = async (req, res) => {
         const startOfDay = new Date();
         startOfDay.setHours(0, 0, 0, 0);
 
-        // 1. Get every registered employee
         const allEmployees = await prisma.employee.findMany();
 
-        // 2. Get all logs for today, sorted newest first
         const todayLogs = await prisma.attendanceLog.findMany({
             where: { timestamp: { gte: startOfDay } },
             orderBy: { timestamp: 'desc' }
         });
 
-        // 3. Keep only the absolute latest log for each person
         const latestLogs = new Map();
         todayLogs.forEach(log => {
             if (!latestLogs.has(log.employee_id)) {
@@ -234,11 +221,11 @@ const getPersonnelStatus = async (req, res) => {
         const inside = [];
         const outside = [];
 
-        // 4. Sort everyone based on their last known direction
         allEmployees.forEach(emp => {
             const latestLog = latestLogs.get(emp.id);
             const empData = {
                 id: emp.id,
+                companyId: emp.companyId, // <--- ADDED
                 name: `${emp.firstName} ${emp.lastName}`,
                 department: emp.department,
                 division: emp.division,

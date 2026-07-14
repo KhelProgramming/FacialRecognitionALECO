@@ -25,7 +25,6 @@ export default function PersonnelStatusView() {
     fetchStatus();
     const socket = io('http://localhost:3000');
     
-    // Instantly refresh the lists when someone triggers a camera!
     socket.on('new_detection', () => {
       fetchStatus();
     });
@@ -54,8 +53,14 @@ export default function PersonnelStatusView() {
             {list.map(emp => (
               <li key={emp.id} className="p-4 hover:bg-gray-50 transition-colors rounded-lg flex justify-between items-center">
                 <div>
-                  <p className="font-semibold text-gray-800">{emp.name}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">{emp.department} ({emp.division})</p>
+                  {/* THE FIX: Added companyId tag next to the name */}
+                  <p className="font-semibold text-gray-800 flex items-center gap-2">
+                    <span className="bg-gray-100 text-gray-500 font-mono text-[10px] px-2 py-0.5 rounded border border-gray-200">
+                      {emp.companyId || 'N/A'}
+                    </span>
+                    {emp.name}
+                  </p>
+                  <p className="text-xs text-gray-500 mt-1">{emp.department} ({emp.division})</p>
                 </div>
                 <div className="text-right">
                   <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Last Seen</span>
