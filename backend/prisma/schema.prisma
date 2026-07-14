@@ -1,5 +1,3 @@
-// schema.prisma
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,6 +9,7 @@ datasource db {
 
 model Employee {
   id         String          @id @default(uuid())
+  companyId  String          @unique // ---> NEW: Official ALECO ID <---
   firstName  String
   middleName String?
   lastName   String
@@ -26,9 +25,7 @@ model AttendanceLog {
   id          String   @id @default(uuid())
   employee_id String
   timestamp   DateTime @default(now())
-  
-  // ---> NEW: The Direction Column <---
-  direction   String   @default("UNKNOWN") // Expected: "IN" or "OUT"
+  direction   String   @default("UNKNOWN") 
 
   employee Employee @relation(fields: [employee_id], references: [id])
 }
