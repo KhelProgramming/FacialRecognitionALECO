@@ -61,13 +61,13 @@ export default function AttendanceLedgerView() {
   }, [activeSearch, dateFilter, customStartDate, customEndDate]); 
 
   return (
-    // THE FIX: Changed from py-6 to a strict h-full flex column so it fits perfectly in the layout
     <div className="h-full w-full flex flex-col max-w-7xl mx-auto">
       <AttendanceLedger>
         
         <AttendanceLedger.Header 
           title="Master Attendance Ledger" 
           subtitle="Complete historical record of all employee facility transit."
+          logs={logs} 
         />
         
         <AttendanceLedger.FilterBar 
