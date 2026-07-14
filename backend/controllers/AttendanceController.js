@@ -18,7 +18,8 @@ const logAttendance = async (req, res) => {
         const employee = await prisma.employee.findFirst({
             where: {
                 firstName: { contains: first, mode: 'insensitive' },
-                lastName: { contains: last, mode: 'insensitive' }
+                lastName: { contains: last, mode: 'insensitive' },
+                isActive: true
             }
         });
 
@@ -204,7 +205,9 @@ const getPersonnelStatus = async (req, res) => {
         const startOfDay = new Date();
         startOfDay.setHours(0, 0, 0, 0);
 
-        const allEmployees = await prisma.employee.findMany();
+        const allEmployees = await prisma.employee.findMany({
+            where: { isActive: true}
+        });
 
         const todayLogs = await prisma.attendanceLog.findMany({
             where: { timestamp: { gte: startOfDay } },

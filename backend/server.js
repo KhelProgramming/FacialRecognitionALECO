@@ -67,7 +67,8 @@ io.on('connection', (socket) => {
           const employee = await prisma.employee.findFirst({
             where: {
               firstName: { contains: firstName, mode: 'insensitive' },
-              lastName: { contains: lastName, mode: 'insensitive' }
+              lastName: { contains: lastName, mode: 'insensitive' },
+              isActive: true
             }
           });
 
