@@ -8,18 +8,29 @@ from flask import Flask, Response
 from flask_cors import CORS
 from insightface.app import FaceAnalysis
 from insightface.app.common import Face
-import socketio # <-- NEW: Import socketio
+import socketio 
 
 app = Flask(__name__)
 CORS(app)
 
-# --- NEW: Connect Python to Node.js WebSockets ---
+# --- NEW: Robust Auto-Reconnect Logic ---
 sio = socketio.Client()
-try:
-    sio.connect('http://localhost:3000')
-    print("[WEBSOCKET] Python successfully connected to Node.js Brain!")
-except Exception as e:
-    print(f"[WEBSOCKET ERROR] Could not connect to Node.js: {e}")
+
+def connect_to_server():
+    while True:
+        try:
+            if not sio.connected:
+                print("[WEBSOCKET] Attempting to connect to Node.js...")
+                sio.connect('http://localhost:3000')
+                print("[WEBSOCKET] Connected!")
+            # If connected, just sleep and check again later so it doesn't crash the thread
+            time.sleep(5) 
+        except Exception as e:
+            print(f"[WEBSOCKET] Connection failed: {e}. Retrying in 5s...")
+            time.sleep(5)
+
+# Start connection in an isolated background thread
+threading.Thread(target=connect_to_server, daemon=True).start()
 
 class BoundingBoxSmoother:
     """
