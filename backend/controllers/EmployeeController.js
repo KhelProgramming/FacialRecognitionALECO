@@ -12,6 +12,7 @@ const registerEmployee = async (req, res) => {
 
         const newEmployee = await prisma.employee.create({
             data: {
+                companyId,
                 firstName,
                 middleName: middleName || null,
                 lastName,
