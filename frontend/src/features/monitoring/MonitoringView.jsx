@@ -46,32 +46,27 @@ export default function MonitoringView() {
     };
   }, []);
 
-  // 1. Convert the state dictionary into an array
   const allTransits = Object.values(activeTransits);
   
-  // 2. Filter for Camera 1, sort by most recently seen, and limit to top 5
   const headingInTransits = allTransits
     .filter(person => person.source === 'Outer Camera' || person.source === 'Camera 1')
-    .sort((a, b) => b.lastSeen - a.lastSeen) // Newest at the top!
-    .slice(0, 5); // Prevents the container from overflowing
+    .sort((a, b) => b.lastSeen - a.lastSeen) 
+    .slice(0, 5); 
   
-  // 3. Filter for Camera 2, sort by most recently seen, and limit to top 5
   const headingOutTransits = allTransits
     .filter(person => person.source === 'Inner Camera' || person.source === 'Camera 2')
-    .sort((a, b) => b.lastSeen - a.lastSeen) // Newest at the top!
-    .slice(0, 5); // Prevents the container from overflowing
+    .sort((a, b) => b.lastSeen - a.lastSeen) 
+    .slice(0, 5); 
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden">
       <MonitoringDashboard>
-        
         <MonitoringDashboard.Header 
           title="Security Monitoring" 
           subtitle="Dual-camera directional flow and real-time attendance tracking."
         />
 
         <MonitoringDashboard.Grid>
-          
           <div className="lg:col-span-2 flex flex-col gap-6 h-full min-h-0">
             <MonitoringDashboard.CameraBox 
               title="Camera 1: Outer Entrance" 
@@ -93,9 +88,7 @@ export default function MonitoringView() {
           <div className="lg:col-span-1 flex flex-col h-full min-h-0">
             <MonitoringDashboard.LogFeed logs={logs} />
           </div>
-
         </MonitoringDashboard.Grid>
-
       </MonitoringDashboard>
     </div>
   );
