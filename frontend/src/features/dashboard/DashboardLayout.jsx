@@ -47,6 +47,17 @@ export function DashboardLayout({ children }) {
           >
             Live Monitoring
           </Link>
+
+          <Link
+            to="/dashboard/status"
+            className={`block px-4 py-3 rounded-lg transition-all duration-200 ${
+              location.pathname === '/dashboard/status' 
+                ? 'bg-[#fbbf24] text-[#0f172a] font-bold shadow-lg shadow-[#fbbf24]/10' 
+                : 'text-slate-400 hover:bg-[#1e293b] hover:text-white font-medium'
+            }`}
+          >
+            Personnel Status
+          </Link>
           
           <Link
             to="/dashboard/ledger"
