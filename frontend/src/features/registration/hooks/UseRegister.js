@@ -17,7 +17,8 @@ export function UseRegister() {
 
             const formData = new FormData();
 
-            // Append the new split name fields
+            // THE FIX: Append the new companyId field
+            formData.append('companyId', employeeDetails.companyId);
             formData.append('firstName', employeeDetails.firstName);
             formData.append('middleName', employeeDetails.middleName || '');
             formData.append('lastName', employeeDetails.lastName);
@@ -40,7 +41,6 @@ export function UseRegister() {
                 throw new Error(data.error || 'Failed to register employee and upload dataset.');
             }
 
-            // Update success message to read first and last name
             setSuccess(`Successfully registered ${employeeDetails.firstName} ${employeeDetails.lastName} and saved dataset!`);
             
             return true;

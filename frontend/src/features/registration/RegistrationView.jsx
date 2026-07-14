@@ -1,22 +1,21 @@
 import React, { useState } from 'react';
 import { RegistrationForm } from './components/RegistrationForm';
 import { UseRegister } from './hooks/UseRegister'; 
-import { REGISTRATION_DATA } from './config'; // <-- Import the new configuration file
+import { REGISTRATION_DATA } from './config'; 
 
 export default function RegistrationView() {
   const [imageFiles, setImageFiles] = useState(null);
   
-  // Bring in our isolated API logic
   const { registerEmployee, isLoading, error, success } = UseRegister();
 
   const handleRegister = async (e) => {
     e.preventDefault();
     
-    // 1. Grab the text from the form fields
     const formData = new FormData(e.target);
     
-    // 2. Map the new split fields exactly as they are named in the inputs
+    // THE FIX: Map the companyId from the form fields
     const employeeDetails = {
+      companyId: formData.get('companyId'),
       firstName: formData.get('firstName'),
       middleName: formData.get('middleName'),
       lastName: formData.get('lastName'),
@@ -25,11 +24,9 @@ export default function RegistrationView() {
       position: formData.get('position'),
     };
     
-    // 3. Fire the hook with both the text data and the image state
     const isSuccess = await registerEmployee(employeeDetails, imageFiles);
 
     if (isSuccess) {
-      // Clear the form visually after a successful upload
       e.target.reset();
       setImageFiles(null);
     }
@@ -38,7 +35,6 @@ export default function RegistrationView() {
   return (
     <div className="py-6">
       
-      {/* Success and Error Banners */}
       {error && (
         <div className="max-w-4xl mx-auto mb-4 bg-red-50 text-red-600 border border-red-200 p-4 rounded-lg shadow-sm">
           <strong>Upload Failed:</strong> {error}
@@ -58,7 +54,9 @@ export default function RegistrationView() {
             subtitle="Add new personnel and face data to the Secure Gate system." 
           />
           
-          {/* Split Name Fields using InputGroup for clean layout */}
+          {/* THE FIX: Added the Employee ID input */}
+          <RegistrationForm.Input name="companyId" label="Employee ID" placeholder="e.g. ALECO-2026-001" />
+
           <RegistrationForm.InputGroup>
             <RegistrationForm.Input name="firstName" label="First Name" placeholder="e.g. Michael Rey" />
             <RegistrationForm.Input name="middleName" label="Middle Name" placeholder="e.g. Alcazar" />
@@ -66,7 +64,6 @@ export default function RegistrationView() {
           
           <RegistrationForm.Input name="lastName" label="Last Name" placeholder="e.g. Belga" />
           
-          {/* Searchable Dropdowns using the new Select component */}
           <RegistrationForm.Select 
             name="department" 
             label="Department" 
