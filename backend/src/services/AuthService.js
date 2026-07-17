@@ -19,7 +19,7 @@ class AuthService {
         if (!isPasswordValid) {
             throw new Error('Invalid Credentials.');
         }
-s
+        
         // JWT token to para always logged in ang user after makapag-login.
         const token = jwt.sign(
             { id: admin.id, username: admin.username },
