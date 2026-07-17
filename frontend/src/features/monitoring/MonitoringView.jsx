@@ -1,62 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { io } from 'socket.io-client';
+import React from 'react';
 import { MonitoringDashboard } from './components/MonitoringDashboard';
+import { useMonitoringSocket } from './hooks/useMonitoringSocket';
 
 export default function MonitoringView() {
-  const [logs, setLogs] = useState([]);
-  const [activeTransits, setActiveTransits] = useState({});
-
-  useEffect(() => {
-    const fetchTodayLogs = async () => {
-      try {
-        const response = await fetch('http://localhost:3000/api/attendance/today');
-        if (response.ok) {
-          const historicalData = await response.json();
-          setLogs(historicalData);
-        }
-      } catch (error) {
-        console.error("Failed to fetch historical logs:", error);
-      }
-    };
-
-    fetchTodayLogs();
-    const socket = io('http://localhost:3000');
-
-    socket.on('new_detection', (incomingLog) => {
-      setLogs((prevLogs) => [incomingLog, ...prevLogs]);
-    });
-
-    socket.on('transit_start', (personData) => {
-      setActiveTransits((prev) => ({
-        ...prev,
-        [personData.id]: personData
-      }));
-    });
-
-    socket.on('transit_end', (data) => {
-      setActiveTransits((prev) => {
-        const newState = { ...prev };
-        delete newState[data.id];
-        return newState;
-      });
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, []);
-
-  const allTransits = Object.values(activeTransits);
-  
-  const headingInTransits = allTransits
-    .filter(person => person.source === 'Outer Camera' || person.source === 'Camera 1')
-    .sort((a, b) => b.lastSeen - a.lastSeen) 
-    .slice(0, 5); 
-  
-  const headingOutTransits = allTransits
-    .filter(person => person.source === 'Inner Camera' || person.source === 'Camera 2')
-    .sort((a, b) => b.lastSeen - a.lastSeen) 
-    .slice(0, 5); 
+  // Grab the clean data directly from our Socket Controller!
+  const { logs, headingInTransits, headingOutTransits } = useMonitoringSocket();
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden">
