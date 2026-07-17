@@ -2,11 +2,11 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthLayout } from './components/AuthLayout';
 import { AuthForm } from './components/AuthForm';
-import { UseLogin } from './hooks/UseLogin';
+import { useLogin } from './hooks/useLogin';
 
 export default function LoginPage() {
   // Bring in the independent API logic
-  const { login, isLoading, error } = UseLogin();
+  const { login, isLoading, error } = useLogin();
   const navigate = useNavigate(); 
 
   const handleLoginSubmit = async (e) => {
