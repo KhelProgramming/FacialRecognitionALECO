@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { RegistrationForm } from './components/RegistrationForm';
-import { UseRegister } from './hooks/UseRegister'; 
+import { useRegister } from './hooks/UseRegister'; 
 import { REGISTRATION_DATA } from './config'; 
 
 export default function RegistrationView() {
@@ -9,7 +9,7 @@ export default function RegistrationView() {
   // THE FIX: Create a tracker that updates after every successful registration
   const [dropzoneKey, setDropzoneKey] = useState(0);
   
-  const { registerEmployee, isLoading, error, success } = UseRegister();
+  const { registerEmployee, isLoading, error, success } = useRegister();
 
   const handleRegister = async (e) => {
     e.preventDefault();
