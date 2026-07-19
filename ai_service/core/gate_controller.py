@@ -2,6 +2,7 @@ import cv2
 import time
 import threading
 from utils.smoother import BoundingBoxSmoother
+from utils.motion_detector import MotionDetector
 
 class GateController:
     """
@@ -17,6 +18,9 @@ class GateController:
         self.annotated_frame = None
         self.latest_faces = []
         self.smoother = BoundingBoxSmoother(smoothing_factor=0.7)
+        self.motion_detector = MotionDetector(sensitivity=3000)
+        self.frame_count = 0
+        self.skip_rate = 5
         self.keep_running = True
         self.lock = threading.Lock()
         
@@ -50,16 +54,28 @@ class GateController:
         while self.keep_running:
             frame = self.camera.get_frame()
             if frame is not None:
-                # Ask the Vision Engine to process the picture and find names.
-                detections = self.vision.process_frame(frame)
+                self.frame_count += 1
+
+                # --- 1. THE FRAME SKIPPER ---
+                # The % symbol divides the count by 5 and checks the remainder.
+                if self.frame_count % self.skip_rate != 0:
+                    time.sleep(0.01) # Sleep for a microsecond and move on
+                    continue
+
+                # --- 2. THE MOTION GUARD ---
+                if not self.motion_detector.has_motion(frame):
+                # No movement? Go back to sleep and skip the AI entirely!
+                    time.sleep(0.05)
+                    continue
                 
-                # Safely update our shared list of faces so the drawing thread can see them.
+                # --- 3. THE HEAVY AI LIFTING ---
+                detections = self.vision.process_frame(frame)
+            
                 with self.lock:
                     self.latest_faces = detections
-                    
-                # If we found an actual person (not an unknown), trigger the Node.js notification logic.
+                
                 for bbox, name in detections:
-                    if name and name != "Unknown":
+                    if name and name != "Consumer":
                         self._notify_nodejs(name)
             time.sleep(0.05) 
 
@@ -83,7 +99,7 @@ class GateController:
 
             # Get out the paint! For every face, we draw a box and write their name.
             for (bbox, name) in smooth_faces:
-                box_color = (0, 0, 255) if name == "Unknown" else (0, 255, 0)
+                box_color = (0, 0, 255) if name == "Consumer" else (0, 255, 0)
                 cv2.rectangle(frame, (bbox[0], bbox[1]), (bbox[2], bbox[3]), box_color, 2)
                 if name != "":
                     cv2.putText(frame, name, (bbox[0], bbox[1]-10), cv2.FONT_HERSHEY_SIMPLEX, 0.6, box_color, 2)
