@@ -57,7 +57,7 @@ class FaceDatabase:
         It calculates the angle distance (cosine similarity) between the new face and every known face.
         """
         if not self.known_embeddings:
-            return "Unknown"
+            return "Consumer"
         
         target_embedding = target_embedding.flatten()
         similarities = []
@@ -73,4 +73,4 @@ class FaceDatabase:
         # If the closest match is higher than our strictness threshold, we have a winner!
         if similarities[max_sim_index] > self.similarity_threshold:
             return self.known_names[max_sim_index]
-        return "Unknown"
+        return "Consumer"
