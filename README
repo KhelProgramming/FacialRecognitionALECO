@@ -1,0 +1,5 @@
+// FOR SETUP (FIRST TIME USERS)
+chmod +x setup.sh
+
+// FOR RUNNING
+chmod +x start.sh
