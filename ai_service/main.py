@@ -1,6 +1,7 @@
 import os
 import time
 import threading
+import requests
 import socketio
 from flask import Flask, Response
 from flask_cors import CORS
@@ -18,7 +19,7 @@ CORS(app)
 # Next, we prepare a WebSocket client. This allows us to shout real-time "Match Found!" events to our Node.js backend.
 sio = socketio.Client()
 
-# We need a phonebook to keep track of our cameras. This global dictionary maps locations (like "OUTER") to their active GateController.
+# We need a phonebook to keep track of our cameras. This global dictionary maps locations to their active GateController.
 scanners = {}
 
 def connect_to_server():
@@ -52,11 +53,12 @@ if __name__ == "__main__":
     print("Loading main AI Brain...")
 
     # We tell the system to use the GPU first (CUDA) to process the heavy math, and fall back to the CPU if needed.
-    providers = ['TensorrtExecutionProvider', 'CUDAExecutionProvider', 'CPUExecutionProvider']
+    # 'TensorrtExecutionProvider',
+    providers = ['CUDAExecutionProvider', 'CPUExecutionProvider']
     safe_gpu_settings = {'device_id': 0, 'cudnn_conv_algo_search': 'DEFAULT', 'cudnn_conv_use_max_workspace': '0'}
     
     # Here, we wake up the actual AI Brain (InsightFace) and give it the GPU settings.
-    global_ai_model = FaceAnalysis(name='buffalo_l', providers=providers, provider_options=[{}, safe_gpu_settings, {}])
+    global_ai_model = FaceAnalysis(name='buffalo_l', providers=providers, provider_options=[safe_gpu_settings, {}])
     # We restrict its vision to 320x320 pixels to keep it lightning-fast on our GTX 1650.
     global_ai_model.prepare(ctx_id=0, det_size=(320, 320))
     
@@ -65,24 +67,50 @@ if __name__ == "__main__":
     # We then bundle the Brain and the Memorized Faces together into a single VisionEngine.
     vision_engine = VisionEngine(global_ai_model, database)
     
-    # --- OUTER CAMERA SETUP ---
-    # We plug in the physical camera (Index 0) and start a thread to continuously grab raw frames.
-    outer_cam = CameraStream(0)
-    outer_cam.start()
-    # We attach the camera, the vision engine, and our socket megaphone to an Outer GateController.
-    outer_gate = GateController("OUTER", outer_cam, vision_engine, sio)
-    outer_gate.start()
-    # Finally, we log it into our phonebook so the Flask server can find it.
-    scanners["OUTER"] = outer_gate
+    # --- DYNAMIC CAMERA SETUP ---
+    # We pull the current, secure camera configurations from our Node backend API
+    try:
+        response = requests.get('http://localhost:3000/api/cameras')
+        camera_configs = response.json() 
+    except Exception as e:
+        print(f"[CRITICAL] Could not fetch camera configs: {e}")
+        camera_configs = []
 
-    # --- INNER CAMERA SETUP ---
-    # We repeat the exact same process for the secondary physical camera (Index 1).
-    inner_cam = CameraStream(1)
-    inner_cam.start()
-    inner_gate = GateController("INNER", inner_cam, vision_engine, sio)
-    inner_gate.start()
-    scanners["INNER"] = inner_gate
+    print(f"Dynamically configuring {len(camera_configs)} cameras...")
+
+    for config in camera_configs:
+        # Skip any cameras that the admin has turned off in the dashboard
+        if not config.get('isActive', True):
+            continue
+
+        location_name = config['location'].upper()
+        raw_source = str(config['videoSource'])
+
+        # --- THE SMART TYPE-CHECK HACK ---
+        # If the string is purely numbers (like "0" or "1"), convert it to an int for local webcams
+        if raw_source.isdigit():
+            video_source = int(raw_source)
+        else:
+            video_source = raw_source 
+        # ----------------------------------
+
+        try:
+            print(f"Initializing stream for: [{location_name}] -> Source: {video_source}")
+            
+            # 1. Fire up the background frame grabber for this specific feed
+            cam_stream = CameraStream(video_source)
+            cam_stream.start()
+            
+            # 2. Attach it to a dedicated controller with our global optimized engine
+            gate_controller = GateController(location_name, cam_stream, vision_engine, sio)
+            gate_controller.start()
+            
+            # 3. Save it to our phonebook dictionary so Flask can still serve its video feed
+            scanners[location_name] = gate_controller
+            
+        except Exception as err:
+            print(f"[ERROR] Failed to boot camera at {location_name}: {err}")
     
-    print("Cameras and AI active!")
+    print("All available cameras and AI active!")
     # With all threads running, we lock the main thread into serving the Flask web pages forever.
     app.run(host='0.0.0.0', port=5000, threaded=True, use_reloader=False)
