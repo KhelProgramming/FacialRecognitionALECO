@@ -5,12 +5,15 @@ const fs = require('fs');
 const storage = multer.diskStorage({
     destination: ( req, file, cb ) => {
         
-        // extraction ng details for directory creation
-        const { department, division, firstName, lastName } = req.body;
-        const safeName = `${firstName}_${lastName}`.toLowerCase().replace(/\s+/g, '_');
+        // --- NEW: Extract ONLY the companyId (Employee ID) ---
+        const { companyId } = req.body;
+        
+        // Safety check: remove accidental spaces and make it uppercase (e.g., "CORPLAN-00006")
+        const safeId = companyId.trim().toUpperCase();
 
-        // path kung saan ilalagay yung images
-        const uploadPath = path.join(__dirname, '../../..', 'ai_service', 'dataset', department, division, safeName);
+        // --- NEW: Flat path structure! No more departments, divisions, or names. ---
+        // Result: ai_service/dataset/CORPLAN-00006
+        const uploadPath = path.join(__dirname, '../../..', 'ai_service', 'dataset', safeId);
         
         // gawa ng folder
         fs.mkdirSync(uploadPath, { recursive: true });
