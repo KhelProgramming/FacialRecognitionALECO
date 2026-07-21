@@ -18,7 +18,7 @@ const registerEmployee = async (req, res) => {
         return res.status(201).json({ message: 'Employee registered successfully', employee: newEmployee });
 
     } catch (error) {
-        return res.status(500).json({ error: 'Interal Server Error. '});
+        return res.status(500).json({ error: 'Internal Server Error. '});
     }
 
 };
