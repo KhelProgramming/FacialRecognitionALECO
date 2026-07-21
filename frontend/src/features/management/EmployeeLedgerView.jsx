@@ -13,6 +13,13 @@ export default function EmployeeLedgerView() {
       handleSaveEdit
   } = useEmployees();
 
+  // --- FIX: Safely sort by First Name so the left-most text matches the visual order ---
+  const sortedEmployees = [...(employees || [])].sort((a, b) => {
+    const nameA = a.firstName || "";
+    const nameB = b.firstName || "";
+    return nameA.localeCompare(nameB);
+  });
+
   // 2. Render the clean UI
   return (
     <div className="py-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -27,7 +34,7 @@ export default function EmployeeLedgerView() {
           <EmployeeLedger.SkeletonTable rows={5} />
         ) : (
           <EmployeeLedger.Table 
-            employees={employees} 
+            employees={sortedEmployees} 
             onToggleStatus={handleToggleStatus}
             onEditClick={setEditingEmployee} 
           />
