@@ -36,3 +36,13 @@ model Admin {
   password   String   
   created_at DateTime @default(now())
 }
+
+// e.g., "rtsp://[username]:[password]@[ip_address]:554/cam/realmonitor?channel=1&subtype=1" OR "0", "1"
+model CameraConfiguration {
+  id          String   @id @default(uuid())
+  location    String   @unique 
+  videoSource String   
+  gateRole    String   @default("UNKNOWN") // NEW: e.g., "OUTER_GATE" or "INNER_GATE"
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
