@@ -49,13 +49,15 @@ export function useMonitoringSocket() {
     // 3. Process the raw state into clean arrays for the UI
     const allTransits = Object.values(activeTransits);
     
+    // FIX: Match the exact database location string "OUTER"
     const headingInTransits = allTransits
-        .filter(person => person.source === 'Outer Camera' || person.source === 'Camera 1')
+        .filter(person => person.source === 'OUTER')
         .sort((a, b) => b.lastSeen - a.lastSeen) 
         .slice(0, 5); 
     
+    // FIX: Match the exact database location string "INNER"
     const headingOutTransits = allTransits
-        .filter(person => person.source === 'Inner Camera' || person.source === 'Camera 2')
+        .filter(person => person.source === 'INNER')
         .sort((a, b) => b.lastSeen - a.lastSeen) 
         .slice(0, 5); 
 
