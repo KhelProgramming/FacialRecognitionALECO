@@ -22,17 +22,22 @@ EmployeeLedger.Header = function Header({ title, subtitle }) {
 // --- UPDATED: Added onEditClick to the Table props ---
 EmployeeLedger.Table = function Table({ employees, onToggleStatus, onEditClick }) {
   return (
-    <div className="overflow-x-auto">
+    // 1. ADDED: overflow-y-auto and max-h-[65vh] to create the scrollable area
+    <div className="overflow-x-auto overflow-y-auto max-h-[65vh]">
       <table className="w-full text-left border-collapse">
-        <thead>
-          <tr className="bg-gray-50 border-b border-gray-100 text-xs uppercase tracking-wider text-gray-500">
+        
+        {/* 2. ADDED: sticky top-0, z-10, and bg-gray-50 so the header floats above the scrolling rows */}
+        <thead className="sticky top-0 z-10 bg-gray-50">
+          <tr className="border-b border-gray-100 text-xs uppercase tracking-wider text-gray-500">
             <th className="px-6 py-4 font-semibold">Employee Name</th>
             <th className="px-6 py-4 font-semibold">Role</th>
             <th className="px-6 py-4 font-semibold">Department</th>
             <th className="px-6 py-4 font-semibold text-right">System Access</th>
           </tr>
         </thead>
+        
         <tbody className="divide-y divide-gray-100">
+          {/* ... The rest of your tbody code remains exactly the same! ... */}
           {employees.length === 0 ? (
             <tr>
               <td colSpan="4" className="px-6 py-8 text-center text-gray-400 italic">
