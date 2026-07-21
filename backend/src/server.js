@@ -6,6 +6,7 @@ const { Server } = require('socket.io');
 const AuthRoutes = require('./routes/AuthRoutes');
 const AttendanceRoutes = require('./routes/AttendanceRoutes');
 const EmployeeRoutes = require('./routes/EmployeeRoutes');
+const CameraRoutes = require('./routes/CameraRoutes');
 
 const TransitSocketService = require('./sockets/TransitSocketService');
 
@@ -23,6 +24,7 @@ app.use(express.json());
 app.use('/api/admin', AuthRoutes);
 app.use('/api/attendance', AttendanceRoutes);
 app.use('/api/employees', EmployeeRoutes);
+app.use('/api/cameras', CameraRoutes);
 
 const PORT = 3000;
 server.listen(PORT, () => {
