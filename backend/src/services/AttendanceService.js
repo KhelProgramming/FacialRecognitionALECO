@@ -12,6 +12,53 @@ class AttendanceService {
         });
     }
 
+    // ==========================================
+    // NEW: Handle the Python AI Socket Event
+    // ==========================================
+    static async processCameraDetection(fullName, cameraLocation) {
+        // 1. Find the employee by their first name (Python sends "First Last")
+        const firstName = fullName.split(' ')[0];
+        const employee = await prisma.employee.findFirst({
+            where: { firstName: firstName, isActive: true }
+        });
+
+        if (!employee) return null; // Ignore if unregistered
+
+        // 2. Check the database to see if this camera is INNER or OUTER
+        const camera = await prisma.cameraConfiguration.findUnique({
+            where: { location: cameraLocation }
+        });
+
+        if (!camera) return null;
+
+        // 3. Get the employee's very last recorded log
+        const lastLog = await prisma.attendanceLog.findFirst({
+            where: { employee_id: employee.id },
+            orderBy: { timestamp: 'desc' }
+        });
+
+        let movementDirection = "UNKNOWN";
+
+        // 4. The Trajectory Logic
+        if (lastLog?.direction === 'AT_OUTER' && camera.gateRole === 'INNER_GATE') {
+           movementDirection = "ENTERED_CAMPUS";
+        } 
+        else if (lastLog?.direction === 'AT_INNER' && camera.gateRole === 'OUTER_GATE') {
+           movementDirection = "EXITED_CAMPUS";
+        }
+        else if (camera.gateRole === 'OUTER_GATE') {
+           movementDirection = "AT_OUTER";
+        }
+        else if (camera.gateRole === 'INNER_GATE') {
+           movementDirection = "AT_INNER";
+        }
+
+        // 5. Anti-Spam: Don't save if they are just standing in front of the same camera
+        if (lastLog?.direction === movementDirection) return null;
+
+        return await this.recordTransit(employee.id, movementDirection);
+    }
+
     // for fetching lang to ng logs for today.
     static async getTodayLogs() {
         const startOfDay = new Date();
@@ -36,7 +83,6 @@ class AttendanceService {
 
     // para lang ini duman sa status kang sa establishment if may employees na ba or wala pa.
     static async getStats() {
-
         const startOfDay = new Date();
         startOfDay.setHours(0,0,0,0);
 
@@ -45,11 +91,14 @@ class AttendanceService {
         });
 
         const totalTransits = logs.length;
-        const employeesInside = logs.filter(l => l.direction === 'IN').length - 
-                                 logs.filter(l => l.direction === 'OUT').length;
+        
+        // UPDATED: Now checks for our new specific entry and exit statuses
+        const insideCount = logs.filter(l => ['ENTERED_CAMPUS', 'AT_INNER'].includes(l.direction)).length;
+        const outsideCount = logs.filter(l => ['EXITED_CAMPUS'].includes(l.direction)).length;
+        
+        const employeesInside = insideCount - outsideCount;
 
         return { totalTransits, employeesInside: Math.max(0, employeesInside) };
-
     }
 
     static async getLedgerLogs({ startDate, endDate, searchName }) {
@@ -135,7 +184,8 @@ class AttendanceService {
                   : 'Not seen today'
             };
 
-            if (latestLog && latestLog.direction === 'IN') {
+            // UPDATED: Use the new direction statuses to determine if they are inside
+            if (latestLog && ['ENTERED_CAMPUS', 'AT_INNER'].includes(latestLog.direction)) {
                 inside.push(empData);
             } else {
                 outside.push(empData);
