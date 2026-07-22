@@ -4,6 +4,14 @@ import time
 import os
 from insightface.app.common import Face
 
+# ==========================================
+# MASTER SWITCH: Temporal 3D Rigidity Check
+# ==========================================
+ENABLE_TEMPORAL_LIVENESS = True
+
+if ENABLE_TEMPORAL_LIVENESS:
+    from utils.temporal_liveness import TemporalLivenessDetector
+
 class VisionEngine:
     def __init__(self, shared_ai_model, face_database):
         self.app = shared_ai_model
@@ -17,15 +25,15 @@ class VisionEngine:
             elif model.taskname == 'recognition':
                 self.rec_model = model
 
-        # --- NEW: Build the Translation Dictionary ---
+        # Modular instantiation
+        self.temporal_liveness = TemporalLivenessDetector() if ENABLE_TEMPORAL_LIVENESS else None
+
         self.employee_cache = {}
         self._build_phonebook()
         
-        # --- NEW: Setup the Pulse Variables ---
         self.last_check = time.time()
         self.known_folder_count = self._get_folder_count()
 
-    # --- NEW: Helper function to count folders ---
     def _get_folder_count(self):
         if not os.path.exists(self.database.dataset_path): 
             return 0
@@ -34,12 +42,10 @@ class VisionEngine:
     def _build_phonebook(self):
         print("[VISION ENGINE] Fetching latest employee records from Node.js...")
         try:
-            # Reaching out to the exact route defined in your Node.js router!
             response = requests.get('http://localhost:3000/api/employees')
             if response.ok:
                 employees = response.json()
                 for emp in employees:
-                    # Map the ID to their First and Last name
                     emp_id = emp.get('companyId') or str(emp.get('id'))
                     full_name = f"{emp.get('firstName', '')} {emp.get('lastName', '')}".strip()
                     self.employee_cache[emp_id] = full_name
@@ -52,14 +58,11 @@ class VisionEngine:
     def process_frame(self, frame):
         if frame is None: return []
 
-        # --- NEW: The 5-Second Pulse ---
-        # It quickly checks the folder count every 5 seconds without lagging the video
         current_time = time.time()
         if current_time - self.last_check > 5.0:
             self.last_check = current_time
             current_count = self._get_folder_count()
             
-            # If a new folder appeared, trigger the refresh!
             if current_count != self.known_folder_count:
                 print("\n[PULSE] New employee detected! Refreshing AI memory...")
                 self.database._load_dataset()
@@ -74,21 +77,33 @@ class VisionEngine:
             results = []
             for i in range(len(bboxes)):
                 bbox = bboxes[i][:4].astype(int)
+                    
+                # 1. Perform Normal Recognition First
                 face = Face(bbox=bboxes[i][:4], kps=kpss[i], det_score=bboxes[i][4])
-                
                 self.rec_model.get(frame, face)
                 
-                # 1. The database now returns the Employee ID
                 detected_id = self.database.recognize(face.embedding)
                 
-                # 2. Translate the ID to the real name using our phonebook!
                 if detected_id == "Consumer":
                     display_name = "Consumer"
                 else:
-                    # If ID is found, return name. If somehow missing, default to "Unknown Face"
                     display_name = self.employee_cache.get(detected_id, "Unknown Face")
                 
+                # 2. --- MODULAR TEMPORAL LIVENESS CHECK ---
+                # Only check rigidity if they are an identified employee!
+                if ENABLE_TEMPORAL_LIVENESS and self.temporal_liveness and display_name not in ["Consumer", "Unknown Face"]:
+                    # Pass the recognized ID and their keypoints to the physics engine
+                    liveness_status = self.temporal_liveness.check_liveness(detected_id, kpss[i])
+                    
+                    if liveness_status == "VERIFYING":
+                        # Block the real name so attendance doesn't log yet!
+                        display_name = "VERIFYING..."
+                    elif liveness_status == "SPOOF":
+                        display_name = "SPOOF DETECTED"
+                    # If "REAL", it just naturally keeps the display_name from InsightFace!
+                
                 results.append((bbox, display_name))
+                
             return results
         except Exception as e:
             print(f"[AI ERROR] {e}")
