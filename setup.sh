@@ -1,5 +1,5 @@
 #!/bin/bash
-echo "🌱 Initializing System Setup..."
+echo "Initializing System Setup..."
 
 echo "1/3: Installing Node Backend..."
 cd backend
@@ -7,7 +7,7 @@ npm install
 # Create the .env file if it doesn't exist yet
 if [ ! -f .env ]; then
     cp .env.example .env
-    echo "⚠️ Created .env file. Please add your database credentials!"
+    echo "Created .env file!"
 fi
 cd ..
 
@@ -24,5 +24,22 @@ source venv/bin/activate
 pip install -r requirements.txt
 cd ..
 
-echo "✅ All dependencies installed successfully!"
-echo "Reminder: Update your backend/.env, then run 'npx prisma db push' and 'npx prisma db seed' inside the backend folder."
+# --- NEW: The Interactive Database Setup ---
+echo ""
+echo "======================================================="
+echo " ACTION REQUIRED: Database Configuration"
+echo "1. Open the 'backend/.env' file in your code editor."
+echo "2. Add your local PostgreSQL database URL."
+echo "======================================================="
+# This command pauses the script until the user hits Enter
+read -p "Press [ENTER] when your .env file is saved and ready..."
+
+echo "Building Database Architecture..."
+cd backend
+npx prisma db push
+echo "Seeding initial data..."
+npx prisma db seed
+cd ..
+
+echo "All dependencies installed and database built successfully!"
+echo "You can now start the application."
